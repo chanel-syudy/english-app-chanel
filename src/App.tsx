@@ -1,4 +1,5 @@
-import { useEffect, useState, type CSSProperties } from "react";
+import { useEffect, useMemo, useState } from "react";
+import type { CSSProperties, MouseEvent } from "react";
 
 type SentenceItem = {
   id: number;
@@ -13,6 +14,56 @@ type WordInfo = {
   korean: string;
 };
 
+type ThemeName = "pink" | "mint" | "night" | "beige" | "clean";
+
+const themes: Record<ThemeName, any> = {
+  pink: {
+    label: "Pink",
+    emoji: "🌸",
+    bg: "radial-gradient(circle at top left, #ffe3ec 0, transparent 32%), radial-gradient(circle at top right, #e6ddff 0, transparent 28%), linear-gradient(135deg, #fff7ef 0%, #f8efff 46%, #ffeef4 100%)",
+    main: "rgba(183,110,121,0.88)",
+    text: "#111",
+    sub: "#5f4b52",
+    card: "rgba(255,255,255,0.42)",
+  },
+  mint: {
+    label: "Mint",
+    emoji: "🌿",
+    bg: "linear-gradient(135deg, #f7fffb 0%, #edfdf7 48%, #f2fbff 100%)",
+    main: "rgba(75,155,132,0.88)",
+    text: "#10231e",
+    sub: "#42645c",
+    card: "rgba(255,255,255,0.44)",
+  },
+  night: {
+    label: "Night",
+    emoji: "🌙",
+    bg: "linear-gradient(135deg, #151824 0%, #202437 48%, #1a1d2a 100%)",
+    main: "rgba(116,96,170,0.9)",
+    text: "#f7f4ff",
+    sub: "#d6d0ee",
+    card: "rgba(255,255,255,0.16)",
+  },
+  beige: {
+    label: "Beige",
+    emoji: "🍎",
+    bg: "linear-gradient(135deg, #fff8ef 0%, #fff1df 50%, #f9ead6 100%)",
+    main: "rgba(175,119,72,0.88)",
+    text: "#24190f",
+    sub: "#735b45",
+    card: "rgba(255,255,255,0.44)",
+  },
+  clean: {
+    label: "Clean",
+    emoji: "☁️",
+    bg: "linear-gradient(135deg, #f8fafc 0%, #eef2f7 50%, #f7f7fb 100%)",
+    main: "rgba(80,96,120,0.88)",
+    text: "#111827",
+    sub: "#596273",
+    card: "rgba(255,255,255,0.55)",
+  },
+};
+
 export default function App() {
   const [input, setInput] = useState("");
   const [sentences, setSentences] = useState<SentenceItem[]>([]);
@@ -21,14 +72,20 @@ export default function App() {
   const [savedWords, setSavedWords] = useState<WordInfo[]>([]);
   const [showWordPage, setShowWordPage] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
+  const [themeName, setThemeName] = useState<ThemeName>("pink");
+
+  const theme = themes[themeName];
 
   useEffect(() => {
     const s = localStorage.getItem("sentenceData");
     const w = localStorage.getItem("wordCache");
     const sw = localStorage.getItem("savedWords");
+    const t = localStorage.getItem("themeName") as ThemeName | null;
+
     if (s) setSentences(JSON.parse(s));
     if (w) setWordCache(JSON.parse(w));
     if (sw) setSavedWords(JSON.parse(sw));
+    if (t && themes[t]) setThemeName(t);
   }, []);
 
   useEffect(() => {
@@ -43,13 +100,20 @@ export default function App() {
     localStorage.setItem("savedWords", JSON.stringify(savedWords));
   }, [savedWords]);
 
-  const glassCard: CSSProperties = {
-    background: "rgba(255,255,255,0.42)",
-    backdropFilter: "blur(18px)",
-    WebkitBackdropFilter: "blur(18px)",
-    border: "1px solid rgba(255,255,255,0.62)",
-    boxShadow: "0 14px 38px rgba(120,80,100,0.18)",
-  };
+  useEffect(() => {
+    localStorage.setItem("themeName", themeName);
+  }, [themeName]);
+
+  const glassCard: CSSProperties = useMemo(
+    () => ({
+      background: theme.card,
+      backdropFilter: "blur(18px)",
+      WebkitBackdropFilter: "blur(18px)",
+      border: "1px solid rgba(255,255,255,0.62)",
+      boxShadow: "0 14px 38px rgba(80,60,90,0.16)",
+    }),
+    [theme.card]
+  );
 
   const glassButton: CSSProperties = {
     padding: "10px 16px",
@@ -58,17 +122,17 @@ export default function App() {
     background: "rgba(255,255,255,0.38)",
     backdropFilter: "blur(12px)",
     WebkitBackdropFilter: "blur(12px)",
-    color: "#222",
+    color: theme.text,
     fontWeight: "bold",
     cursor: "pointer",
-    boxShadow: "0 7px 18px rgba(120,80,100,0.12)",
+    boxShadow: "0 7px 18px rgba(80,60,90,0.12)",
     transition: "transform 0.12s ease, background 0.2s ease",
     margin: "4px",
   };
 
-  const pinkButton: CSSProperties = {
+  const mainButton: CSSProperties = {
     ...glassButton,
-    background: "rgba(183,110,121,0.85)",
+    background: theme.main,
     color: "white",
   };
 
@@ -78,11 +142,11 @@ export default function App() {
     color: "white",
   };
 
-  const press = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const press = (e: MouseEvent<HTMLButtonElement>) => {
     e.currentTarget.style.transform = "scale(0.96)";
   };
 
-  const release = (e: React.MouseEvent<HTMLButtonElement>) => {
+  const release = (e: MouseEvent<HTMLButtonElement>) => {
     e.currentTarget.style.transform = "scale(1)";
   };
 
@@ -129,25 +193,25 @@ export default function App() {
       });
     }
 
-    setSentences([...sentences, ...newItems]);
+    setSentences((prev) => [...newItems, ...prev]);
     setInput("");
   };
 
   const deleteSentence = (id: number) => {
-    setSentences(sentences.filter((s) => s.id !== id));
+    setSentences((prev) => prev.filter((s) => s.id !== id));
   };
 
   const toggleTranslation = (id: number) => {
-    setSentences(
-      sentences.map((s) =>
+    setSentences((prev) =>
+      prev.map((s) =>
         s.id === id ? { ...s, showTranslation: !s.showTranslation } : s
       )
     );
   };
 
   const updateTranslation = (id: number, value: string) => {
-    setSentences(
-      sentences.map((s) => (s.id === id ? { ...s, translation: value } : s))
+    setSentences((prev) =>
+      prev.map((s) => (s.id === id ? { ...s, translation: value } : s))
     );
   };
 
@@ -182,8 +246,8 @@ export default function App() {
         data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition || "뜻 없음";
 
       const korean = await translateText(cleaned);
-
       const result = { word: cleaned, meaning, korean };
+
       setWordCache((prev) => ({ ...prev, [cleaned]: result }));
       setSelectedWord(result);
     } catch {
@@ -207,7 +271,7 @@ export default function App() {
       return;
     }
 
-    setSavedWords([...savedWords, selectedWord]);
+    setSavedWords((prev) => [selectedWord, ...prev]);
     setSaveMessage("단어장에 저장했어요 ✨");
     setTimeout(() => setSaveMessage(""), 1600);
   };
@@ -226,8 +290,8 @@ export default function App() {
 
     setSelectedWord(updatedWord);
 
-    setSavedWords(
-      savedWords.map((w) => (w.word === word ? { ...w, korean: value } : w))
+    setSavedWords((prev) =>
+      prev.map((w) => (w.word === word ? { ...w, korean: value } : w))
     );
   };
 
@@ -240,7 +304,7 @@ export default function App() {
     );
   };
 
-  const renderText = (text: string, size = "26px") =>
+  const renderText = (text: string, size = "22px") =>
     text.split(/(\s+)/).map((part, i) => {
       const w = cleanWord(part);
       if (!w) return <span key={i}>{part}</span>;
@@ -254,9 +318,9 @@ export default function App() {
           }}
           style={{
             cursor: "pointer",
-            borderBottom: "2px dotted rgba(183,110,121,0.75)",
+            borderBottom: `2px dotted ${theme.main}`,
             fontSize: size,
-            color: "#111",
+            color: theme.text,
           }}
         >
           {part}
@@ -270,20 +334,48 @@ export default function App() {
         minHeight: "100vh",
         padding: "24px",
         fontFamily: "Arial, sans-serif",
-        color: "#111",
-        background:
-          "radial-gradient(circle at top left, #ffe3ec 0, transparent 32%), radial-gradient(circle at top right, #e6ddff 0, transparent 28%), linear-gradient(135deg, #fff7ef 0%, #f8efff 46%, #ffeef4 100%)",
+        color: theme.text,
+        background: theme.bg,
       }}
     >
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
         <header style={{ textAlign: "center", marginBottom: "28px" }}>
-          <h1 style={{ fontSize: "34px", marginBottom: "8px", color: "#111" }}>
+          <h1 style={{ fontSize: "34px", marginBottom: "8px", color: theme.text }}>
             Chanel Sentence Notebook
           </h1>
-          <p style={{ color: "#5f4b52", margin: 0 }}>
+          <p style={{ color: theme.sub, margin: 0 }}>
             문장을 외우고, 단어를 모으고, 오늘의 기분으로 공부하는 영어 노트
           </p>
         </header>
+
+        <div
+          style={{
+            ...glassCard,
+            borderRadius: "28px",
+            padding: "20px",
+            marginBottom: "22px",
+            textAlign: "center",
+          }}
+        >
+          <h3 style={{ marginTop: 0, color: theme.text }}>오늘의 분위기 선택</h3>
+          {(Object.keys(themes) as ThemeName[]).map((name) => (
+            <button
+              key={name}
+              onClick={() => setThemeName(name)}
+              onMouseDown={press}
+              onMouseUp={release}
+              onMouseLeave={release}
+              style={{
+                ...glassButton,
+                background:
+                  themeName === name ? themes[name].main : "rgba(255,255,255,0.38)",
+                color: themeName === name ? "white" : themes[name].text,
+              }}
+            >
+              {themes[name].emoji} {themes[name].label}
+            </button>
+          ))}
+        </div>
 
         <div
           style={{
@@ -312,20 +404,13 @@ export default function App() {
             }}
           />
 
-          <div
-            style={{
-              display: "flex",
-              gap: "10px",
-              marginTop: "14px",
-              flexWrap: "wrap",
-            }}
-          >
+          <div style={{ display: "flex", gap: "10px", marginTop: "14px", flexWrap: "wrap" }}>
             <button
               onClick={addSentences}
               onMouseDown={press}
               onMouseUp={release}
               onMouseLeave={release}
-              style={{ ...pinkButton, flex: 1, minWidth: "180px" }}
+              style={{ ...mainButton, flex: 1, minWidth: "180px" }}
             >
               문장 나누기 + 자동 해석
             </button>
@@ -337,10 +422,8 @@ export default function App() {
               onMouseLeave={release}
               style={{
                 ...glassButton,
-                background: showWordPage
-                  ? "rgba(183,110,121,0.82)"
-                  : "rgba(255,255,255,0.38)",
-                color: showWordPage ? "white" : "#8f4f5c",
+                background: showWordPage ? theme.main : "rgba(255,255,255,0.38)",
+                color: showWordPage ? "white" : theme.text,
               }}
             >
               📘 단어장
@@ -356,7 +439,7 @@ export default function App() {
                   ...glassCard,
                   borderRadius: "26px",
                   textAlign: "center",
-                  color: "#6f5c5c",
+                  color: theme.sub,
                   padding: "40px",
                 }}
               >
@@ -379,13 +462,16 @@ export default function App() {
                   style={{
                     fontWeight: "bold",
                     lineHeight: "1.75",
-                    color: "#111",
+                    color: theme.text,
+                    maxWidth: "650px",
+                    margin: "0 auto",
+                    overflowWrap: "break-word",
                   }}
                 >
                   {renderText(item.text)}
                 </div>
 
-                <p style={{ fontSize: "13px", color: "#6f5c5c" }}>
+                <p style={{ fontSize: "13px", color: theme.sub }}>
                   단어 클릭: 뜻 + 발음 / 버튼 클릭: 문장 전체 발음
                 </p>
 
@@ -395,7 +481,7 @@ export default function App() {
                     onMouseDown={press}
                     onMouseUp={release}
                     onMouseLeave={release}
-                    style={{ ...pinkButton, marginRight: "8px" }}
+                    style={{ ...mainButton, marginRight: "8px" }}
                   >
                     🔊 문장 듣기
                   </button>
@@ -424,9 +510,7 @@ export default function App() {
                 {item.showTranslation && (
                   <textarea
                     value={item.translation}
-                    onChange={(e) =>
-                      updateTranslation(item.id, e.target.value)
-                    }
+                    onChange={(e) => updateTranslation(item.id, e.target.value)}
                     style={{
                       width: "100%",
                       height: "90px",
@@ -447,17 +531,11 @@ export default function App() {
         )}
 
         {showWordPage && (
-          <div
-            style={{
-              ...glassCard,
-              borderRadius: "30px",
-              padding: "26px",
-            }}
-          >
-            <h2 style={{ color: "#111", marginTop: 0 }}>📘 저장된 단어장</h2>
+          <div style={{ ...glassCard, borderRadius: "30px", padding: "26px" }}>
+            <h2 style={{ color: theme.text, marginTop: 0 }}>📘 저장된 단어장</h2>
 
             {savedWords.length === 0 && (
-              <p style={{ color: "#6f5c5c" }}>
+              <p style={{ color: theme.sub }}>
                 아직 저장한 단어가 없어요. 문장 속 단어를 눌러 저장해보세요.
               </p>
             )}
@@ -471,43 +549,26 @@ export default function App() {
                   borderRadius: "22px",
                   padding: "18px",
                   marginBottom: "14px",
-                  backdropFilter: "blur(12px)",
+                  color: "#111",
                 }}
               >
-                <h3 style={{ margin: "0 0 8px", color: "#111" }}>{w.word}</h3>
+                <h3 style={{ marginTop: 0 }}>{w.word}</h3>
                 <p style={{ fontWeight: "bold" }}>
                   🇰🇷 {w.korean || "한글 뜻 없음"}
                 </p>
                 <p style={{ lineHeight: "1.5" }}>{w.meaning}</p>
 
-                <button
-                  onClick={() => speak(w.word)}
-                  onMouseDown={press}
-                  onMouseUp={release}
-                  onMouseLeave={release}
-                  style={{ ...pinkButton, marginRight: "8px" }}
-                >
+                <button onClick={() => speak(w.word)} style={mainButton}>
                   발음
                 </button>
 
-                <button
-                  onClick={() => searchGoogle(w.word)}
-                  onMouseDown={press}
-                  onMouseUp={release}
-                  onMouseLeave={release}
-                  style={{ ...glassButton, marginRight: "8px" }}
-                >
+                <button onClick={() => searchGoogle(w.word)} style={{ ...glassButton, color: "#111" }}>
                   🔍 구글 뜻 찾기
                 </button>
 
                 <button
-                  onClick={() =>
-                    setSavedWords(savedWords.filter((_, idx) => idx !== i))
-                  }
-                  onMouseDown={press}
-                  onMouseUp={release}
-                  onMouseLeave={release}
-                  style={glassButton}
+                  onClick={() => setSavedWords((prev) => prev.filter((_, idx) => idx !== i))}
+                  style={{ ...glassButton, color: "#111" }}
                 >
                   삭제
                 </button>
@@ -533,9 +594,10 @@ export default function App() {
             padding: "24px",
             textAlign: "center",
             zIndex: 9999,
+            color: theme.text,
           }}
         >
-          <h2 style={{ marginTop: 0, color: "#111" }}>{selectedWord.word}</h2>
+          <h2 style={{ marginTop: 0 }}>{selectedWord.word}</h2>
 
           <input
             value={selectedWord.korean}
@@ -562,19 +624,14 @@ export default function App() {
               padding: "14px",
               borderRadius: "18px",
               marginBottom: "14px",
+              color: "#111",
             }}
           >
             {renderText(selectedWord.meaning, "14px")}
           </div>
 
           {saveMessage && (
-            <div
-              style={{
-                marginBottom: "12px",
-                color: "#8f4f5c",
-                fontWeight: "bold",
-              }}
-            >
+            <div style={{ marginBottom: "12px", color: theme.main, fontWeight: "bold" }}>
               {saveMessage}
             </div>
           )}
@@ -585,43 +642,22 @@ export default function App() {
             onMouseUp={release}
             onMouseLeave={release}
             style={{
-              ...pinkButton,
-              background: isSaved
-                ? "rgba(120,120,120,0.75)"
-                : "rgba(183,110,121,0.9)",
-              marginRight: "8px",
+              ...mainButton,
+              background: isSaved ? "rgba(120,120,120,0.75)" : theme.main,
             }}
           >
             {isSaved ? "저장 완료 ✔" : "단어 저장"}
           </button>
 
-          <button
-            onClick={() => searchGoogle(selectedWord.word)}
-            onMouseDown={press}
-            onMouseUp={release}
-            onMouseLeave={release}
-            style={{ ...glassButton, marginRight: "8px" }}
-          >
+          <button onClick={() => searchGoogle(selectedWord.word)} style={glassButton}>
             🔍 구글 뜻 찾기
           </button>
 
-          <button
-            onClick={() => speak(selectedWord.word)}
-            onMouseDown={press}
-            onMouseUp={release}
-            onMouseLeave={release}
-            style={{ ...glassButton, marginRight: "8px" }}
-          >
+          <button onClick={() => speak(selectedWord.word)} style={glassButton}>
             발음
           </button>
 
-          <button
-            onClick={() => setSelectedWord(null)}
-            onMouseDown={press}
-            onMouseUp={release}
-            onMouseLeave={release}
-            style={glassButton}
-          >
+          <button onClick={() => setSelectedWord(null)} style={glassButton}>
             닫기
           </button>
         </div>
