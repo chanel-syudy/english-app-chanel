@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useState, type CSSProperties } from "react";
 
 type SentenceItem = {
   id: number;
@@ -13,46 +13,6 @@ type WordInfo = {
   korean: string;
 };
 
-type ThemeName = "pink" | "mint" | "night" | "beige" | "clean";
-
-const themes = {
-  pink: {
-    name: "🌸 Pink",
-    bg: "radial-gradient(circle at top left, #ffe3ec 0, transparent 32%), radial-gradient(circle at top right, #e6ddff 0, transparent 28%), linear-gradient(135deg, #fff7ef 0%, #f8efff 46%, #ffeef4 100%)",
-    main: "rgba(183,110,121,0.86)",
-    text: "#111",
-    sub: "#5f4b52",
-  },
-  mint: {
-    name: "🌿 Mint",
-    bg: "radial-gradient(circle at top left, #dffaf0 0, transparent 32%), radial-gradient(circle at top right, #e6f7ff 0, transparent 28%), linear-gradient(135deg, #f6fff9 0%, #eafff6 48%, #f0fbff 100%)",
-    main: "rgba(78,154,130,0.86)",
-    text: "#10231d",
-    sub: "#45645b",
-  },
-  night: {
-    name: "🌙 Night",
-    bg: "radial-gradient(circle at top left, #405078 0, transparent 34%), radial-gradient(circle at top right, #5b426e 0, transparent 30%), linear-gradient(135deg, #161927 0%, #25233a 48%, #181b2b 100%)",
-    main: "rgba(120,126,200,0.88)",
-    text: "#f7f3ff",
-    sub: "#d7d0e8",
-  },
-  beige: {
-    name: "🍑 Beige",
-    bg: "radial-gradient(circle at top left, #ffe6cc 0, transparent 32%), radial-gradient(circle at top right, #fff1da 0, transparent 30%), linear-gradient(135deg, #fff7ed 0%, #fff1df 48%, #ffe9d6 100%)",
-    main: "rgba(194,126,79,0.86)",
-    text: "#1f1711",
-    sub: "#745847",
-  },
-  clean: {
-    name: "☁️ Clean",
-    bg: "radial-gradient(circle at top left, #eef5ff 0, transparent 34%), radial-gradient(circle at top right, #ffffff 0, transparent 30%), linear-gradient(135deg, #ffffff 0%, #f4f7fb 48%, #edf4ff 100%)",
-    main: "rgba(90,120,170,0.86)",
-    text: "#111827",
-    sub: "#5d6675",
-  },
-};
-
 export default function App() {
   const [input, setInput] = useState("");
   const [sentences, setSentences] = useState<SentenceItem[]>([]);
@@ -61,20 +21,14 @@ export default function App() {
   const [savedWords, setSavedWords] = useState<WordInfo[]>([]);
   const [showWordPage, setShowWordPage] = useState(false);
   const [saveMessage, setSaveMessage] = useState("");
-  const [theme, setTheme] = useState<ThemeName>("pink");
-
-  const currentTheme = themes[theme];
 
   useEffect(() => {
     const s = localStorage.getItem("sentenceData");
     const w = localStorage.getItem("wordCache");
     const sw = localStorage.getItem("savedWords");
-    const savedTheme = localStorage.getItem("appTheme") as ThemeName | null;
-
     if (s) setSentences(JSON.parse(s));
     if (w) setWordCache(JSON.parse(w));
     if (sw) setSavedWords(JSON.parse(sw));
-    if (savedTheme && themes[savedTheme]) setTheme(savedTheme);
   }, []);
 
   useEffect(() => {
@@ -89,11 +43,7 @@ export default function App() {
     localStorage.setItem("savedWords", JSON.stringify(savedWords));
   }, [savedWords]);
 
-  useEffect(() => {
-    localStorage.setItem("appTheme", theme);
-  }, [theme]);
-
-  const glassCard = {
+  const glassCard: CSSProperties = {
     background: "rgba(255,255,255,0.42)",
     backdropFilter: "blur(18px)",
     WebkitBackdropFilter: "blur(18px)",
@@ -101,28 +51,28 @@ export default function App() {
     boxShadow: "0 14px 38px rgba(120,80,100,0.18)",
   };
 
-  const glassButton = {
+  const glassButton: CSSProperties = {
     padding: "10px 16px",
     borderRadius: "16px",
     border: "1px solid rgba(255,255,255,0.7)",
     background: "rgba(255,255,255,0.38)",
     backdropFilter: "blur(12px)",
     WebkitBackdropFilter: "blur(12px)",
-    color: currentTheme.text,
+    color: "#222",
     fontWeight: "bold",
     cursor: "pointer",
     boxShadow: "0 7px 18px rgba(120,80,100,0.12)",
     transition: "transform 0.12s ease, background 0.2s ease",
+    margin: "4px",
   };
 
-  const pinkButton = {
+  const pinkButton: CSSProperties = {
     ...glassButton,
-    background: currentTheme.main,
+    background: "rgba(183,110,121,0.85)",
     color: "white",
-    boxShadow: "0 9px 22px rgba(120,80,100,0.24)",
   };
 
-  const darkButton = {
+  const darkButton: CSSProperties = {
     ...glassButton,
     background: "rgba(60,60,60,0.82)",
     color: "white",
@@ -152,7 +102,7 @@ export default function App() {
         )}&langpair=en|ko`
       );
       const data = await res.json();
-      return data.responseData.translatedText || "해석 실패";
+      return data.responseData?.translatedText || "해석 실패";
     } catch {
       return "해석 실패";
     }
@@ -231,12 +181,7 @@ export default function App() {
       const meaning =
         data?.[0]?.meanings?.[0]?.definitions?.[0]?.definition || "뜻 없음";
 
-      const transRes = await fetch(
-        `https://api.mymemory.translated.net/get?q=${cleaned}&langpair=en|ko`
-      );
-      const transData = await transRes.json();
-
-      const korean = transData?.responseData?.translatedText || "";
+      const korean = await translateText(cleaned);
 
       const result = { word: cleaned, meaning, korean };
       setWordCache((prev) => ({ ...prev, [cleaned]: result }));
@@ -268,17 +213,17 @@ export default function App() {
   };
 
   const updateKorean = (word: string, value: string) => {
-    const updatedWord = {
-      ...(wordCache[word] || { word, meaning: selectedWord?.meaning || "" }),
+    const updatedWord: WordInfo = {
+      word,
+      meaning: selectedWord?.meaning || wordCache[word]?.meaning || "",
       korean: value,
     };
 
-    const updated = {
-      ...wordCache,
+    setWordCache((prev) => ({
+      ...prev,
       [word]: updatedWord,
-    };
+    }));
 
-    setWordCache(updated);
     setSelectedWord(updatedWord);
 
     setSavedWords(
@@ -288,7 +233,9 @@ export default function App() {
 
   const searchGoogle = (word: string) => {
     window.open(
-      `https://www.google.com/search?q=${encodeURIComponent(word + " 뜻 영어")}`,
+      `https://www.google.com/search?q=${encodeURIComponent(
+        word + " 뜻 영어"
+      )}`,
       "_blank"
     );
   };
@@ -307,9 +254,9 @@ export default function App() {
           }}
           style={{
             cursor: "pointer",
-            borderBottom: `2px dotted ${currentTheme.main}`,
+            borderBottom: "2px dotted rgba(183,110,121,0.75)",
             fontSize: size,
-            color: currentTheme.text,
+            color: "#111",
           }}
         >
           {part}
@@ -323,67 +270,20 @@ export default function App() {
         minHeight: "100vh",
         padding: "24px",
         fontFamily: "Arial, sans-serif",
-        color: currentTheme.text,
-        background: currentTheme.bg,
-        transition: "background 0.4s ease",
+        color: "#111",
+        background:
+          "radial-gradient(circle at top left, #ffe3ec 0, transparent 32%), radial-gradient(circle at top right, #e6ddff 0, transparent 28%), linear-gradient(135deg, #fff7ef 0%, #f8efff 46%, #ffeef4 100%)",
       }}
     >
       <div style={{ maxWidth: "900px", margin: "0 auto" }}>
-        <header style={{ textAlign: "center", marginBottom: "24px" }}>
-          <h1
-            style={{
-              fontSize: "34px",
-              marginBottom: "8px",
-              color: currentTheme.text,
-            }}
-          >
+        <header style={{ textAlign: "center", marginBottom: "28px" }}>
+          <h1 style={{ fontSize: "34px", marginBottom: "8px", color: "#111" }}>
             Chanel Sentence Notebook
           </h1>
-          <p style={{ color: currentTheme.sub, margin: 0 }}>
+          <p style={{ color: "#5f4b52", margin: 0 }}>
             문장을 외우고, 단어를 모으고, 오늘의 기분으로 공부하는 영어 노트
           </p>
         </header>
-
-        <div
-          style={{
-            ...glassCard,
-            borderRadius: "28px",
-            padding: "16px",
-            marginBottom: "18px",
-            textAlign: "center",
-          }}
-        >
-          <p style={{ marginTop: 0, color: currentTheme.sub, fontWeight: "bold" }}>
-            오늘의 분위기 선택
-          </p>
-
-          <div
-            style={{
-              display: "flex",
-              gap: "8px",
-              flexWrap: "wrap",
-              justifyContent: "center",
-            }}
-          >
-            {(Object.keys(themes) as ThemeName[]).map((key) => (
-              <button
-                key={key}
-                onClick={() => setTheme(key)}
-                onMouseDown={press}
-                onMouseUp={release}
-                onMouseLeave={release}
-                style={{
-                  ...glassButton,
-                  background:
-                    theme === key ? themes[key].main : "rgba(255,255,255,0.35)",
-                  color: theme === key ? "white" : currentTheme.text,
-                }}
-              >
-                {themes[key].name}
-              </button>
-            ))}
-          </div>
-        </div>
 
         <div
           style={{
@@ -438,9 +338,9 @@ export default function App() {
               style={{
                 ...glassButton,
                 background: showWordPage
-                  ? currentTheme.main
+                  ? "rgba(183,110,121,0.82)"
                   : "rgba(255,255,255,0.38)",
-                color: showWordPage ? "white" : currentTheme.text,
+                color: showWordPage ? "white" : "#8f4f5c",
               }}
             >
               📘 단어장
@@ -456,7 +356,7 @@ export default function App() {
                   ...glassCard,
                   borderRadius: "26px",
                   textAlign: "center",
-                  color: currentTheme.sub,
+                  color: "#6f5c5c",
                   padding: "40px",
                 }}
               >
@@ -476,22 +376,30 @@ export default function App() {
                 }}
               >
                 <div
-                  onClick={() => speak(item.text)}
                   style={{
                     fontWeight: "bold",
                     lineHeight: "1.75",
-                    cursor: "pointer",
-                    color: currentTheme.text,
+                    color: "#111",
                   }}
                 >
                   {renderText(item.text)}
                 </div>
 
-                <p style={{ fontSize: "13px", color: currentTheme.sub }}>
-                  문장 클릭: 전체 발음 / 단어 클릭: 뜻 + 발음
+                <p style={{ fontSize: "13px", color: "#6f5c5c" }}>
+                  단어 클릭: 뜻 + 발음 / 버튼 클릭: 문장 전체 발음
                 </p>
 
                 <div style={{ marginTop: "18px" }}>
+                  <button
+                    onClick={() => speak(item.text)}
+                    onMouseDown={press}
+                    onMouseUp={release}
+                    onMouseLeave={release}
+                    style={{ ...pinkButton, marginRight: "8px" }}
+                  >
+                    🔊 문장 듣기
+                  </button>
+
                   <button
                     onClick={() => toggleTranslation(item.id)}
                     onMouseDown={press}
@@ -546,12 +454,10 @@ export default function App() {
               padding: "26px",
             }}
           >
-            <h2 style={{ color: currentTheme.text, marginTop: 0 }}>
-              📘 저장된 단어장
-            </h2>
+            <h2 style={{ color: "#111", marginTop: 0 }}>📘 저장된 단어장</h2>
 
             {savedWords.length === 0 && (
-              <p style={{ color: currentTheme.sub }}>
+              <p style={{ color: "#6f5c5c" }}>
                 아직 저장한 단어가 없어요. 문장 속 단어를 눌러 저장해보세요.
               </p>
             )}
@@ -568,9 +474,7 @@ export default function App() {
                   backdropFilter: "blur(12px)",
                 }}
               >
-                <h3 style={{ margin: "0 0 8px", color: currentTheme.text }}>
-                  {w.word}
-                </h3>
+                <h3 style={{ margin: "0 0 8px", color: "#111" }}>{w.word}</h3>
                 <p style={{ fontWeight: "bold" }}>
                   🇰🇷 {w.korean || "한글 뜻 없음"}
                 </p>
@@ -631,9 +535,7 @@ export default function App() {
             zIndex: 9999,
           }}
         >
-          <h2 style={{ marginTop: 0, color: currentTheme.text }}>
-            {selectedWord.word}
-          </h2>
+          <h2 style={{ marginTop: 0, color: "#111" }}>{selectedWord.word}</h2>
 
           <input
             value={selectedWord.korean}
@@ -669,7 +571,7 @@ export default function App() {
             <div
               style={{
                 marginBottom: "12px",
-                color: currentTheme.text,
+                color: "#8f4f5c",
                 fontWeight: "bold",
               }}
             >
@@ -684,7 +586,9 @@ export default function App() {
             onMouseLeave={release}
             style={{
               ...pinkButton,
-              background: isSaved ? "rgba(120,120,120,0.75)" : currentTheme.main,
+              background: isSaved
+                ? "rgba(120,120,120,0.75)"
+                : "rgba(183,110,121,0.9)",
               marginRight: "8px",
             }}
           >
